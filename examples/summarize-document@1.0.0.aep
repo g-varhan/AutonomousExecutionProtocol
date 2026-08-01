@@ -1,0 +1,44 @@
+aep_version: "0.1"
+id: summarize-document
+version: "1.0.0"
+name: "Summarize Document"
+description: "Summarizes a document into key points and executive summary."
+
+author:
+  type: human
+  name: "Varhan"
+
+goal: "Produce a clear, structured summary of the provided document."
+
+principles:
+  - "Do not add information not present in the original document"
+  - "Preserve the author's key arguments"
+
+inputs:
+  - id: document
+    type: string
+    required: true
+    description: "The document content to summarize"
+
+  - id: length
+    type: enum
+    values: [short, medium, detailed]
+    default: medium
+
+phases:
+  - id: read_and_extract
+    description: "Read the document and extract key claims and arguments"
+    required: true
+    outputs: [key_points.md]
+
+  - id: write_summary
+    description: "Write a structured summary from extracted key points"
+    required: true
+    outputs: [summary.md]
+
+agent_autonomy:
+  can_skip_phase: false
+  can_add_phase: false
+  can_modify_step: false
+  can_rewrite_principle: false
+  must_return_diff: false

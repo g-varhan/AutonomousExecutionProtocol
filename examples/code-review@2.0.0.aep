@@ -1,0 +1,125 @@
+aep_version: "0.2"
+id: code-review
+version: "2.0.0"
+name: "Automated PR Code Review"
+description: "Conducts security, correctness, and style analysis on a pull request diff."
+
+author:
+  type: human
+  name: "Varhan"
+
+goal: >
+  Review a pull request for bugs, security vulnerabilities, breaking API changes,
+  and adherence to project style guidelines. Produce a clear, actionable review comment.
+
+principles:
+  - "Security vulnerabilities must always be flagged as blocking — never downgrade them"
+  - "Distinguish clearly between blocking bugs, non-blocking suggestions, and nitpicks"
+  - "Provide concrete code snippet fixes for every requested change, not just descriptions"
+  - "Do not approve a PR that contains an unresolved security vulnerability"
+
+inputs:
+  - id: pr_diff
+    type: string
+    required: true
+    description: "The raw git diff output of the pull request"
+
+  - id: strictness
+    type: enum
+    values: [lenient, standard, strict]
+    default: standard
+    description: "How aggressively to flag style and non-blocking issues"
+
+context:
+  before: "Requires the full PR diff as input. Works best with the entire diff in context, not file-by-file."
+  after: >
+    Agent should produce review_summary.md formatted as a GitHub PR review comment,
+    with sections: BLOCKING, SUGGESTIONS, NITPICKS.
+
+hints:
+  context_size: medium
+  expected_duration: "5–10 minutes"
+  tip: >
+    Run the security phase before correctness — a security issue often explains
+    what looks like a correctness issue on the surface.
+
+phases:
+  - id: fetch_diff
+    description: >
+      Parse the provided diff into a list of changed files and their modifications.
+      Write diff_summary.md with a brief summary of what changed.
+    required: true
+    outputs:
+      - diff_summary.md
+
+  - id: security_audit
+    description: >
+      Scan all changes for OWASP Top 10 vulnerabilities, secret/credential leaks,
+      SQL injection patterns, unescaped user input, and insecure defaults.
+      Every finding must be flagged as BLOCKING.
+    required: true
+    skills:
+      - security_scanner
+    outputs:
+      - security_findings.md
+
+  - id: correctness_check
+    description: >
+      Check for null dereferences, unhandled error cases, type mismatches,
+      off-by-one errors, and broken API contracts introduced by the changes.
+    required: true
+    outputs:
+      - correctness.md
+
+  - id: write_review
+    description: >
+      Compile all findings into a clean PR review comment.
+      Format with three sections: BLOCKING (must fix before merge),
+      SUGGESTIONS (strongly recommended), NITPICKS (optional style).
+    required: true
+    outputs:
+      - review_summary.md
+
+embedded_skills:
+  - id: security_scanner
+    description: "Analyzes a diff snippet for injection risks, secret leaks, and OWASP issues"
+    prompt: >
+      Analyze the following diff for security issues:
+      {{diff_snippet}}
+      Report each issue with: severity (critical/high/medium/low), type, line reference, and fix recommendation.
+
+failure_modes:
+  - condition: "Diff is empty or contains no code changes (only whitespace or comments)"
+    action: "Stop. Inform the user the PR diff appears to have no substantive changes to review."
+
+  - condition: "Diff is too large to analyze in a single context window (> 500 changed lines)"
+    action: >
+      Split the diff into logical chunks by file. Review each chunk separately.
+      Note in the final review which files were reviewed and which were skipped due to size.
+
+  - condition: "A critical security vulnerability is found"
+    action: >
+      Flag it as BLOCKING in the review_summary.md.
+      Do NOT proceed to approve or summarize positively — the review must convey this blocks merging.
+
+agent_autonomy:
+  can_skip_phase: false
+  can_add_phase: true
+  can_modify_step: true
+  can_rewrite_principle: false
+  must_return_diff: true
+
+on_complete:
+  mint_recipe: false
+  notify: "Summarize how many BLOCKING, SUGGESTION, and NITPICK items were found."
+
+agent_notes:
+  - "Security phase findings often explain what appear to be correctness bugs — run security first."
+  - "For TypeScript PRs, check for `any` type usage as a common security/correctness anti-pattern."
+
+metadata:
+  tags: [code-review, security, git, engineering]
+  category: engineering
+  tested_with: [claude-3-5-sonnet, gpt-4o]
+  created_at: "2026-08-01"
+  license: MIT

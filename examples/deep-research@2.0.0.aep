@@ -1,0 +1,141 @@
+aep_version: "0.2"
+id: deep-research
+version: "2.0.0"
+name: "Deep Research & Verification"
+description: >
+  Multi-source research workflow that searches, verifies claims against primary sources,
+  and synthesizes a structured, citation-backed evidence report.
+
+author:
+  type: human
+  name: "Varhan"
+
+goal: >
+  Produce a comprehensive, citation-backed research report on the given topic
+  with verified claims and clear sourcing.
+
+principles:
+  - "Do not fabricate citations or sources"
+  - "Do not present unverified claims as facts"
+  - "Always disclose uncertainty when evidence is weak"
+  - "Prefer primary sources over secondary interpretations"
+
+inputs:
+  - id: topic
+    type: string
+    required: true
+    description: "The research topic or question to investigate"
+
+  - id: depth
+    type: enum
+    values: [quick, standard, exhaustive]
+    default: standard
+    description: "How deep to search. Standard = 10+ sources. Exhaustive = 20+ with academic databases."
+
+context:
+  before: >
+    Requires internet access and a non-empty topic.
+    Works best when the topic is phrased as a specific question rather than a broad keyword.
+  after: >
+    Agent should produce report.md with at least 500 words.
+    Every factual claim in the report must reference at least one verified source.
+
+hints:
+  context_size: large
+  expected_duration: "15–30 minutes"
+  tip: >
+    The verify phase takes the most time. Do not rush it — unverified claims in the final
+    report undermine the entire recipe's value.
+
+phases:
+  - id: scope
+    description: >
+      Clarify the research question and identify 3–5 sub-questions to investigate.
+      Write scope.md listing the core question and sub-questions.
+    required: true
+    outputs:
+      - scope.md
+
+  - id: search
+    description: >
+      Gather candidate sources from the web, academic databases, and news sources.
+      Aim for at least 10 strong, primary sources before moving on.
+      If you cannot find 5 after an exhaustive search, flag the gap and continue with what you have.
+    required: true
+    skills:
+      - web_search
+    outputs:
+      - sources.md
+
+  - id: verify
+    description: >
+      For each key claim you plan to include in the report, cross-check it against
+      at least 2 independent sources. Flag claims that are contradicted or unconfirmed.
+    required: true
+    skills:
+      - claim_verifier
+    outputs:
+      - verified_claims.md
+    customizations_allowed: true
+
+  - id: synthesize
+    description: >
+      Write the structured final report using only verified claims.
+      For any unverified claim you include, explicitly label it as unconfirmed.
+    required: true
+    outputs:
+      - report.md
+
+embedded_skills:
+  - id: claim_verifier
+    description: "Cross-checks a factual claim against available source documents"
+    prompt: >
+      Verify the following claim: "{{claim}}"
+      Using the sources in {{sources_list}}, determine:
+      - verified: true or false
+      - confidence: 0.0 to 1.0
+      - best_supporting_source: URL or title
+      - contradicting_source: URL or title if one exists
+      Return structured JSON.
+
+failure_modes:
+  - condition: "Fewer than 3 sources found after exhaustive search across all available databases"
+    action: >
+      Stop. Do not proceed to verify or synthesize.
+      Ask the user to refine or broaden the topic, or confirm they want a shallow report.
+
+  - condition: "Sources directly contradict each other on a key claim"
+    action: >
+      Include both perspectives in verified_claims.md with explicit labeling.
+      Do not synthesize contradicted claims as settled fact in the final report.
+
+  - condition: "Topic is too recent (events < 3 months old) for academic sources"
+    action: >
+      Switch to news APIs and journalistic sources as primaries.
+      Note in the report that peer-reviewed literature is not yet available.
+
+agent_autonomy:
+  can_skip_phase: false
+  can_add_phase: true
+  can_modify_step: true
+  can_rewrite_principle: false
+  must_return_diff: true
+
+on_complete:
+  mint_recipe: true
+  notify: >
+    Summarize: what topic was researched, how many sources were used,
+    how many claims were verified vs. unverified, and any major gaps found.
+  handoff_to: null
+
+agent_notes:
+  - "Semantic Scholar is a reliable fallback when PubMed or arXiv return sparse results."
+  - "For topics involving recent events (< 6 months old), news APIs outperform academic databases."
+  - "Wikipedia is useful for orientation but should never be used as a primary citation in report.md."
+
+metadata:
+  tags: [research, synthesis, academic, verification]
+  category: knowledge-work
+  tested_with: [claude-3-5-sonnet, gemini-2-5-pro, gpt-4o]
+  created_at: "2026-08-01"
+  license: MIT

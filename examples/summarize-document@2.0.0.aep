@@ -1,0 +1,83 @@
+aep_version: "0.2"
+id: summarize-document
+version: "2.0.0"
+name: "Summarize Document"
+description: "Summarizes a document into key points, preserving the author's core arguments."
+
+author:
+  type: human
+  name: "Varhan"
+
+goal: "Produce a clear, structured summary of the provided document without adding or inventing information."
+
+principles:
+  - "Do not add information not present in the original document"
+  - "Preserve the author's key arguments and their intended emphasis"
+  - "Clearly indicate your own uncertainty if the document is ambiguous"
+
+inputs:
+  - id: document
+    type: string
+    required: true
+    description: "The full text of the document to summarize"
+
+  - id: length
+    type: enum
+    values: [short, medium, detailed]
+    default: medium
+    description: "Short = 3-5 bullets. Medium = structured sections. Detailed = full outline."
+
+context:
+  before: "Provide the full document text as the `document` input."
+  after: "Agent should produce summary.md. No content should appear that is not in the original document."
+
+hints:
+  context_size: small
+  expected_duration: "2–5 minutes"
+  tip: "Read the document fully before extracting key points — do not skim and summarize incrementally."
+
+phases:
+  - id: read_and_extract
+    description: >
+      Read the complete document carefully. Identify the main thesis, supporting arguments,
+      and key evidence. List these as raw key_points.md — one bullet per point, no editorializing.
+    required: true
+    outputs:
+      - key_points.md
+
+  - id: write_summary
+    description: >
+      Using key_points.md, write summary.md. Format based on the `length` input:
+      - short: 3–5 bullet points
+      - medium: titled sections with 2–3 sentences each
+      - detailed: full structured outline with all major arguments
+    required: true
+    outputs:
+      - summary.md
+
+failure_modes:
+  - condition: "Document is empty or fewer than 100 words"
+    action: "Inform the user the document is too short to summarize meaningfully. Ask for a longer input."
+
+  - condition: "Document is in a language other than English"
+    action: >
+      Summarize in the same language as the document.
+      Add a note at the top of summary.md indicating the source language.
+
+agent_autonomy:
+  can_skip_phase: false
+  can_add_phase: false
+  can_modify_step: false
+  can_rewrite_principle: false
+  must_return_diff: false
+
+on_complete:
+  mint_recipe: false
+  notify: "State the document's main thesis and how many key points were extracted."
+
+metadata:
+  tags: [summarization, documents, writing]
+  category: knowledge-work
+  tested_with: [claude-3-5-sonnet, gemini-2-5-pro]
+  created_at: "2026-08-01"
+  license: MIT

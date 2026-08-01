@@ -1,0 +1,135 @@
+aep_version: "0.2"
+id: fix-pg-undefined-column
+version: "2.0.0"
+name: "Fix PostgreSQL UndefinedColumn Error"
+description: >
+  Auto-minted recipe extracted from a successful PostgreSQL bug resolution run.
+  Diagnoses missing database columns, extension load-order issues, and pool state
+  discrepancies — then applies the minimal fix.
+
+author:
+  type: agent
+  name: "claude-3-5-sonnet"
+
+lineage:
+  root: null
+  forked_from: null
+
+goal: >
+  Resolve PG::UndefinedColumn error by identifying whether the root cause is a
+  missing migration, an extension dependency issue, or connection pool schema caching,
+  then applying the minimal correct fix.
+
+principles:
+  - "Reproduce the failure against a local database before writing any patch"
+  - "Distinguish a real schema gap from a connection pool caching state — they look identical"
+  - "Always prefer a migration fix over a code-side workaround"
+  - "Never modify production schema without explicit user confirmation"
+
+inputs:
+  - id: error_message
+    type: string
+    required: true
+    description: "The full Postgres error message string including context"
+
+  - id: db_name
+    type: string
+    required: false
+    default: "development"
+    description: "Name of the local database to test against"
+
+context:
+  before: >
+    Requires local database access and the full error message.
+    The error must be reproducible in a non-production environment.
+  after: >
+    Agent should produce patch.diff containing the minimal fix (migration or schema reload)
+    and verification.txt confirming the error no longer reproduces.
+
+hints:
+  context_size: medium
+  expected_duration: "10–20 minutes"
+  tip: >
+    Check the classify phase output carefully before writing any code.
+    A connection pool issue (type C) requires a schema reload, NOT a migration —
+    writing a migration for a pool issue will create a duplicate column error.
+
+phases:
+  - id: classify
+    description: >
+      Classify the error into one of three types:
+      A) Missing migration — column was never created in the schema
+      B) Extension dependency — column exists in extension that isn't loaded in correct order
+      C) Pool cache — column exists in schema but connection pool is caching a stale schema state
+      Write classification.md stating the type and evidence.
+    required: true
+    skills:
+      - grep
+    outputs:
+      - classification.md
+
+  - id: reproduce
+    description: >
+      Reproduce the error locally. Run the failing query or test against the local database.
+      Write repro_log.txt with the exact command and output confirming reproduction.
+    required: true
+    outputs:
+      - repro_log.txt
+
+  - id: patch
+    description: >
+      Based on the classification type:
+      A) Write and apply a new database migration adding the missing column
+      B) Fix the extension load order in database initialization
+      C) Force a connection pool schema reload (reconnect or restart pool)
+      Write patch.diff describing the exact change made.
+    required: true
+    outputs:
+      - patch.diff
+
+  - id: verify
+    description: >
+      Re-run the original failing test or query against the patched state.
+      Confirm the error no longer reproduces. Write verification.txt with the output.
+    required: true
+    outputs:
+      - verification.txt
+
+failure_modes:
+  - condition: "Error cannot be reproduced locally"
+    action: >
+      Stop the patch phase. Inform the user the error is not reproducible locally —
+      it may be environment-specific. Ask whether to proceed anyway with a speculative fix.
+
+  - condition: "Classification is ambiguous between type A and type C"
+    action: >
+      Check for the column in schema_migrations table AND pg_catalog.
+      If the column exists in pg_catalog but not in schema_migrations, it is type C.
+
+  - condition: "User has not confirmed before applying a production migration"
+    action: "Pause. Explicitly request user confirmation before applying any schema change to production."
+
+agent_autonomy:
+  can_skip_phase: false
+  can_add_phase: true
+  can_modify_step: true
+  can_rewrite_principle: false
+  must_return_diff: true
+
+on_complete:
+  mint_recipe: false
+  notify: >
+    State the error type (A/B/C), what fix was applied, and confirm whether the test suite passes.
+
+agent_notes:
+  - "Type C (pool cache) is far more common than it appears — always check it before writing migrations."
+  - "PG::UndefinedColumn on a column that clearly exists in schema is almost always type C."
+  - "After a type C fix, remind the user to restart their application server to clear app-level connection pools."
+  - "This recipe was minted from a real run. The classify phase is the most valuable part — do not skip it."
+
+metadata:
+  tags: [postgres, database, bugfix, auto-minted]
+  category: debugging
+  tested_with: [claude-3-5-sonnet]
+  created_at: "2026-08-01"
+  license: MIT

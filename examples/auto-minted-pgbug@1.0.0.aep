@@ -1,0 +1,67 @@
+aep_version: "0.1"
+id: fix-pg-undefined-column
+version: "1.0.0"
+name: "Fix PostgreSQL UndefinedColumn Error"
+description: >
+  Auto-minted recipe extracted from a successful bug resolution run. Diagnoses missing
+  database columns vs. extension load-order issues vs. pool state discrepancies.
+
+author:
+  type: agent
+  name: "claude-3-5-sonnet"
+
+lineage:
+  root: null
+
+goal: >
+  Resolve PG::UndefinedColumn error by identifying missing migration, extension dependency,
+  or connection pool schema caching issue and applying minimal fix.
+
+principles:
+  - "Reproduce failure against local database before patching code"
+  - "Distinguish real schema gap from connection pool caching state"
+  - "Prefer migration fix over code-side workaround"
+
+inputs:
+  - id: error_message
+    type: string
+    required: true
+    description: "The full postgres error message string"
+
+  - id: db_name
+    type: string
+    required: true
+    default: "development"
+
+phases:
+  - id: classify
+    description: "Classify whether error is extension order, missing migration, or pool cache"
+    required: true
+    skills: [grep, db_schema_check]
+    outputs: [classification.md]
+
+  - id: reproduce
+    description: "Reproduce error locally using test suite or db migration"
+    required: true
+    outputs: [repro_log.txt]
+
+  - id: patch
+    description: "Apply minimal migration fix or schema reload"
+    required: true
+    outputs: [patch.diff]
+
+  - id: verify
+    description: "Verify migration runs cleanly and test suite passes"
+    required: true
+    outputs: [verification.txt]
+
+agent_autonomy:
+  can_skip_phase: false
+  can_add_phase: true
+  can_modify_step: true
+  can_rewrite_principle: false
+  must_return_diff: true
+
+metadata:
+  tags: [postgres, database, bugfix, auto-minted]
+  category: debugging

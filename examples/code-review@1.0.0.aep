@@ -1,0 +1,76 @@
+aep_version: "0.1"
+id: code-review
+version: "1.0.0"
+name: "Automated PR Code Review"
+description: "Conducts security, correctness, performance, and style analysis on pull requests."
+
+author:
+  type: human
+  name: "Varhan"
+
+goal: >
+  Review a git pull request for bugs, security vulnerabilities, breaking API changes,
+  and adherence to project style guidelines.
+
+principles:
+  - "Highlight security vulnerabilities as blocking issues"
+  - "Distinguish between critical bugs, suggestions, and nitpicks"
+  - "Provide code snippet fixes for any requested changes"
+
+inputs:
+  - id: pr_url
+    type: uri
+    required: true
+    description: "GitHub PR URL to review"
+
+  - id: strictness
+    type: enum
+    values: [lenient, standard, strict]
+    default: standard
+
+phases:
+  - id: fetch_diff
+    description: "Download PR diff and changed files list"
+    required: true
+    skills: [git_diff_reader]
+    outputs: [diff.patch]
+
+  - id: security_audit
+    description: "Scan changes for OWASP vulnerabilities and secret leaks"
+    required: true
+    skills: [security_scanner]
+    outputs: [security_findings.md]
+
+  - id: static_analysis
+    description: "Check correctness, null-safety, and type safety"
+    required: true
+    outputs: [correctness.md]
+
+  - id: write_review
+    description: "Compile findings into a clean GitHub PR review markdown comment"
+    required: true
+    outputs: [review_summary.md]
+
+embedded_skills:
+  - id: security_scanner
+    description: "Analyzes diff snippet for injection risks and secret exposures"
+    prompt: >
+      Analyze the following diff for SQL injection, XSS, unhandled nulls, and leaked secrets:
+      {{diff_text}}
+
+agent_autonomy:
+  can_skip_phase: false
+  can_add_phase: true
+  can_modify_step: true
+  can_rewrite_principle: false
+  must_return_diff: true
+
+budget:
+  usd: 1.00
+  tokens: 200000
+  time_min: 10
+  on_exceeded: continue
+
+metadata:
+  tags: [code-review, security, git]
+  category: engineering

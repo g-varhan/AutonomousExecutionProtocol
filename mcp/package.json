@@ -1,0 +1,26 @@
+{
+  "name": "aep-mcp",
+  "version": "0.1.0",
+  "description": "AEP MCP Server — exposes AEP recipe operations as callable tools for AI agents",
+  "type": "module",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsup src/server.ts --format esm --outDir dist --no-dts",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "yaml": "^2.5.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.2",
+    "tsup": "^8.1.0"
+  },
+  "overrides": {
+    "esbuild": "0.28.1"
+  },
+  "allowScripts": {
+    "esbuild@0.27.7": true
+  }
+}

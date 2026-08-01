@@ -1,0 +1,92 @@
+aep_version: "0.1"
+id: deep-research
+version: "1.0.0"
+name: "Deep Research & Verification"
+description: >
+  Multi-source research workflow that searches, verifies claims against primary sources,
+  and synthesizes a structured evidence report.
+
+author:
+  type: human
+  name: "Varhan"
+  contact: "varhan@example.com"
+
+goal: >
+  Produce a comprehensive, citation-backed research report on the given topic
+  with verified claims and clear sourcing.
+
+principles:
+  - "Do not fabricate citations or sources"
+  - "Do not present unverified claims as facts"
+  - "Always disclose uncertainty when evidence is weak"
+  - "Prefer primary sources over secondary interpretations"
+
+inputs:
+  - id: topic
+    type: string
+    required: true
+    description: "The research topic or question to investigate"
+
+  - id: depth
+    type: enum
+    values: [quick, standard, exhaustive]
+    default: standard
+    description: "How deep to search"
+
+  - id: output_format
+    type: enum
+    values: [markdown, pdf]
+    default: markdown
+    description: "Format for the final report"
+
+phases:
+  - id: scope
+    description: "Clarify the research question and sub-topics"
+    required: true
+    skills: [web_search]
+    outputs: [scope.md]
+
+  - id: search
+    description: "Gather candidate sources across primary databases and web"
+    required: true
+    skills: [web_search, arxiv_search]
+    outputs: [sources.md]
+    loop_until: "candidate_sources >= 10"
+
+  - id: verify
+    description: "Cross-check facts and verify claims against primary sources"
+    required: true
+    skills: [claim_verifier]
+    outputs: [verified_claims.md]
+    customizations_allowed: true
+
+  - id: synthesize
+    description: "Write the structured report from verified claims"
+    required: true
+    outputs: [report.md]
+
+embedded_skills:
+  - id: claim_verifier
+    description: "Cross-checks a factual claim against primary source documents"
+    prompt: >
+      For the claim: {{claim}}
+      Cross check against sources in {{sources_list}}.
+      Return verification status (verified | unverified | disputed) and confidence score 0-1.0.
+
+agent_autonomy:
+  can_skip_phase: false
+  can_add_phase: true
+  can_modify_step: true
+  can_rewrite_principle: false
+  must_return_diff: true
+
+budget:
+  usd: 2.00
+  tokens: 500000
+  time_min: 30
+  on_exceeded: pause_and_notify
+
+metadata:
+  tags: [research, synthesis, academic]
+  category: knowledge-work
+  tested_with: [claude-3-5-sonnet, gpt-4o]

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+.aep/runs/
+.aep/mine/
+*.aep.local
+.DS_Store
+*.log
