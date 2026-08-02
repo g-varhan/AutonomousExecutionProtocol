@@ -1,0 +1,10 @@
+node_modules
+dist
+.git
+.gitignore
+*.test.ts
+*.spec.ts
+.aep/runs
+.aep/mine
+*.log
+Dockerfile

@@ -5,6 +5,10 @@ import { forkCommand } from '../commands/fork.js';
 import { promoteCommand } from '../commands/promote.js';
 import { listCommand } from '../commands/list.js';
 import { newCommand } from '../commands/new.js';
+import { searchCommand } from '../commands/search.js';
+import { publishCommand } from '../commands/publish.js';
+import { installCommand } from '../commands/install.js';
+import { serverCommand } from '../commands/server.js';
 
 const program = new Command();
 
@@ -64,6 +68,45 @@ program
   .option('-o, --out <path>', 'Custom output path')
   .action(async (id: string, options) => {
     await newCommand(id, options);
+  });
+
+program
+  .command('search [query]')
+  .description('Search remote AEP/TAP registry for recipes')
+  .option('-r, --registry <url>', 'Remote registry URL')
+  .option('-t, --tag <tag>', 'Filter by tag')
+  .option('-l, --limit <limit>', 'Max results to return')
+  .option('--include-flagged', 'Include recipes flagged for review')
+  .action(async (query: string | undefined, options) => {
+    await searchCommand(query, options);
+  });
+
+program
+  .command('publish <file>')
+  .description('Publish a local .aep recipe to remote registry')
+  .option('-r, --registry <url>', 'Remote registry URL')
+  .option('--token <token>', 'Bearer API token for authentication')
+  .action(async (file: string, options) => {
+    await publishCommand(file, options);
+  });
+
+program
+  .command('install <recipe>')
+  .description('Download and install a recipe from remote registry into local .aep/library/')
+  .option('-r, --registry <url>', 'Remote registry URL')
+  .option('-o, --out <path>', 'Custom destination directory')
+  .action(async (recipe: string, options) => {
+    await installCommand(recipe, options);
+  });
+
+program
+  .command('server')
+  .description('Launch the AEP MCP & TAP Registry server')
+  .option('--http', 'Run in HTTP/SSE + REST API mode instead of stdio')
+  .option('-p, --port <port>', 'HTTP port (default 3000)')
+  .option('--host <host>', 'HTTP bind address (default 0.0.0.0)')
+  .action(async (options) => {
+    await serverCommand(options);
   });
 
 program.parse(process.argv);

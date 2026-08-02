@@ -3,6 +3,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![Build Status](https://img.shields.io/badge/build-passing-green.svg)](https://github.com/g-varhan/AutonomousExecutionProtocol)
 [![Spec Version](https://img.shields.io/badge/AEP--Spec-v0.2-blueviolet.svg)](./docs/AEP_SPEC.md)
+[![Azure Hosted](https://img.shields.io/badge/Azure--Container--Apps-Supported-0078D4.svg)](./docs/AZURE_DEPLOYMENT.md)
+[![TAP Standard](https://img.shields.io/badge/TAP--Protocol-Enabled-2ea44f.svg)](./docs/AEP_SPEC.md)
 
 **AEP (Autonomous Execution Protocol)** is an open standard for describing AI agent tasks as executable, versioned, declarative YAML recipes.
 
@@ -52,6 +54,18 @@ aep list
 
 # Promote a recipe from personal mine/ to shared library/
 aep promote .aep/mine/my-custom-task@1.0.0.aep
+
+# Search local or remote TAP registry for recipes
+aep search "pull request review" --remote https://my-registry.azurecontainerapps.io
+
+# Install a recipe from remote TAP registry (verifies SHA-256 integrity automatically)
+aep install pr-reviewer@1.0.0 --remote https://my-registry.azurecontainerapps.io
+
+# Publish your custom recipe to an Azure TAP registry
+aep publish .aep/library/pr-reviewer@1.0.0.aep --remote https://my-registry.azurecontainerapps.io --token "my-token"
+
+# Launch the AEP Hosted MCP Server & TAP Registry locally or on Azure
+aep server --http --port 3000
 ```
 
 ---
@@ -186,6 +200,18 @@ metadata:
   created_at: "2026-08-01"
   license: MIT
 ```
+
+---
+
+## 🌐 Hosted MCP Server & TAP Registry (Azure)
+
+AEP includes a built-in **Task Agent Protocol (TAP)** registry and **Model Context Protocol (MCP)** server that can be run locally or deployed to **Microsoft Azure Container Apps**.
+
+- **MCP SSE Transport (`/sse`)**: Connect Claude Desktop, VS Code, or other MCP agents directly to search, install, and publish recipes.
+- **TAP REST API (`/api/aep/*`)**: Exposes canonical HTTP endpoints with **SHA-256 integrity verification** and **reputation scoring**.
+- **Discovery Manifest (`/.well-known/aep-registry.json`)**: Automatic registry discovery for agent tooling.
+
+For step-by-step Azure Container Apps deployment instructions, see the **[Azure Deployment Guide](./docs/AZURE_DEPLOYMENT.md)**.
 
 ---
 

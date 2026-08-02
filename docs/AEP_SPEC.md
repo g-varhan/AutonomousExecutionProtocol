@@ -350,13 +350,19 @@ aep new [id]                 # Scaffold a blank recipe
 aep fork <file>              # Fork with lineage
 aep promote <file>           # mine/ → library/
 aep list                     # Show all local recipes
+aep search <query>           # Search local or remote TAP registry
+aep publish <file>           # Publish a recipe to a remote TAP registry
+aep install <id[@version]>   # Install a recipe from a remote TAP registry
+aep server                   # Launch the AEP Hosted MCP Server & TAP Registry
 ```
 
 ---
 
-## 10. MCP Server (Optional Power Feature)
+## 10. TAP Integration & Hosted MCP Server (Optional Power Feature)
 
-For agents that support MCP, the `aep-mcp` server exposes recipe operations as callable tools:
+For AI agents that support MCP (Model Context Protocol), AEP provides a dual-mode server (`aep server`) that supports both local Stdio transport and remote HTTP/SSE hosting (e.g., on Microsoft Azure Container Apps):
+
+### 10.1 MCP Tools Exposes
 
 | Tool | What It Does |
 |:---|:---|
@@ -365,6 +371,23 @@ For agents that support MCP, the `aep-mcp` server exposes recipe operations as c
 | `aep_list()` | List all recipes in `library/` and `mine/` |
 | `aep_mint(...)` | Generate a new `.aep` from a run summary |
 | `aep_fork(source, new_id, reason)` | Fork a recipe with lineage |
+| `aep_search_remote(query)` | Query a remote TAP registry for recipes |
+| `aep_publish_remote(content)` | Publish a recipe YAML to a remote TAP registry |
+| `aep_install_remote(id, version)` | Install and verify SHA-256 checksum from remote TAP registry |
+| `aep_report_feedback(...)` | Record execution success/failure to calculate reputation score |
+
+### 10.2 TAP Wire Protocol REST Endpoints
+
+When started with `aep server --http --port 3000`, the server exposes standard Task Agent Protocol (TAP) REST endpoints alongside MCP `/sse`:
+
+| Endpoint | Method | Purpose |
+|:---|:---|:---|
+| `/.well-known/aep-registry.json` | `GET` | Discovery manifest describing capabilities & version |
+| `/api/aep/search?q=<query>` | `GET` | Full-text search with reputation scoring and review flags |
+| `/api/aep/:id/:version` | `GET` | Fetch recipe YAML with mandatory `X-AEP-Checksum` header |
+| `/api/aep/publish` | `POST` | Publish new recipe (`Bearer <token>` required if configured) |
+| `/api/aep/feedback` | `POST` | Submit run success/failure to update reputation |
+| `/sse` & `/message` | `GET`/`POST` | Standard MCP Server-Sent Events transport |
 
 ---
 
@@ -372,7 +395,9 @@ For agents that support MCP, the `aep-mcp` server exposes recipe operations as c
 
 | Feature | Status |
 |:---|:---|
-| Public AEP Recipe Registry | Planned |
+| Public AEP Recipe Registry (TAP Standard) | **Completed (v0.2 Beta)** |
+| Hosted Azure MCP / TAP Registry Server | **Completed (v0.2 Beta)** |
+| SHA-256 Cryptographic Checksum Verification | **Completed** |
 | `handoff_to` multi-recipe pipeline execution | Planned |
 | Conditional phases (`if: inputs.depth == exhaustive`) | Planned |
 | Phase dependencies (`depends_on: [verify]`) | Planned |

@@ -5,3 +5,8 @@ export * from './commands/init.js';
 export * from './commands/promote.js';
 export * from './commands/list.js';
 export * from './commands/new.js';
+export * from './commands/search.js';
+export * from './commands/publish.js';
+export * from './commands/install.js';
+export * from './commands/server.js';
+export * from './client/registry-client.js';

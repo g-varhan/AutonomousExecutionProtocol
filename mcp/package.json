@@ -6,14 +6,20 @@
   "main": "dist/server.js",
   "scripts": {
     "build": "tsup src/server.ts --format esm --outDir dist --no-dts",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "server": "node dist/server.js --http",
+    "dev": "tsup src/server.ts --format esm --outDir dist --no-dts --watch"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
     "yaml": "^2.5.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
     "typescript": "^5.5.2",
     "tsup": "^8.1.0"
   },

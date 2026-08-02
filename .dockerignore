@@ -1,0 +1,14 @@
+node_modules
+mcp/node_modules
+dist
+mcp/dist
+.git
+.gitignore
+*.test.ts
+*.spec.ts
+.aep/runs
+.aep/mine
+*.log
+Dockerfile
+mcp/Dockerfile
+azure.yaml

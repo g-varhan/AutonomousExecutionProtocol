@@ -1,0 +1,12 @@
+# Azure Developer CLI (azd) configuration for AEP Hosted MCP & TAP Registry
+name: aep-registry
+metadata:
+  template: aep-azure-containerapp@0.1.0
+services:
+  aep-server:
+    project: .
+    host: containerapp
+    language: js
+    docker:
+      path: ./Dockerfile
+      context: .
