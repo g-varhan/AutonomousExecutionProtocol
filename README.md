@@ -16,7 +16,7 @@ Like a `Dockerfile` defines container environments or `.eslintrc` configures cod
 
 ### Installation
 
-Install the CLI globally via npm:
+Install the CLI globally via npm (Currently in progress): 
 
 ```bash
 npm install -g aep
